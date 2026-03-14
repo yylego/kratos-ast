@@ -38,7 +38,7 @@
 │  │  │    - "type *Server interface {"  → Server           │  │  │
 │  │  │    - "type Unimplemented*Server" → Stub             │  │  │
 │  │  └─────────────────────────────────────────────────────┘  │  │
-│  │  Returns: []*GrpcTypeDefinition { Name, Package, Path }   │  │
+│  │  Returns: []*GrpcDefinition { Name, Package, Path }        │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -186,7 +186,7 @@ func main() {
 
 ### 核心类型
 
-- **`GrpcTypeDefinition`**: 表示包含包和名称信息的 gRPC 类型定义
+- **`GrpcDefinition`**: 表示包含包和名称信息的 gRPC 类型定义
 - **`StructDefinition`**: 完整的结构体分析，包含 AST 类型、源码和代码片段
 - **`ModuleInfo`**: 全面的 Go 模块元数据，包括依赖和工具链信息
 - **`ProjectReport`**: 包含聚合结果的全面项目分析报告
@@ -196,8 +196,7 @@ func main() {
 - **`ListGrpcClients(root string)`**: 从项目中提取所有 gRPC 客户端接口
 - **`ListGrpcServers(root string)`**: 检测 gRPC 服务器接口
 - **`ListGrpcServices(root string)`**: 检测可用的 gRPC 服务
-- **`ListGrpcUnimplementedServers(root string)`**: 查找未实现的服务器结构
-- **`GetStructsMap(path string)`**: 解析和分析特定文件中的 Go 结构体
+- **`ParseStructs(path string)`**: 解析和分析特定文件中的 Go 结构体
 - **`GetModuleInfo(projectPath string)`**: 提取全面的模块和依赖信息
 
 ### 便利函数
@@ -234,28 +233,18 @@ if astkratos.IsDebugMode() {
 
 **解析 Go 结构体并获取 AST 信息：**
 ```go
-structs := astkratos.GetStructsMap("internal/biz/account.go")
+structs := astkratos.ParseStructs("internal/biz/account.go")
 for name, def := range structs {
     fmt.Printf("结构体: %s\n", name)
-    fmt.Printf("代码: %s\n", def.StructCode)
+    fmt.Printf("代码: %s\n", def.Code)
 }
 ```
 
 **访问 AST 类型和源码：**
 ```go
-structs := astkratos.GetStructsMap("account.go")
+structs := astkratos.ParseStructs("account.go")
 accountDef := structs["Account"]
 fmt.Printf("字段数量: %d\n", len(accountDef.Type.Fields.List))
-```
-
-### 未实现存根检测
-
-**查找 proto 生成的未实现存根：**
-```go
-unimplemented := astkratos.ListGrpcUnimplementedServers("./api")
-for _, stub := range unimplemented {
-    fmt.Printf("存根: %s 在 %s\n", stub.Name, stub.Package)
-}
 ```
 
 ### 模式匹配文件扫描

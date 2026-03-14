@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/yylego/kratos-ast/internal/utils"
 	"github.com/stretchr/testify/require"
+	"github.com/yylego/kratos-ast/internal/utils"
 	"github.com/yylego/runpath"
 )
 

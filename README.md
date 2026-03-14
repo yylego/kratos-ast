@@ -38,7 +38,7 @@ Advanced Kratos project code structure analysis engine with Go AST capabilities.
 │  │  │    - "type *Server interface {"  → Server           │  │  │
 │  │  │    - "type Unimplemented*Server" → Stub             │  │  │
 │  │  └─────────────────────────────────────────────────────┘  │  │
-│  │  Returns: []*GrpcTypeDefinition { Name, Package, Path }   │  │
+│  │  Returns: []*GrpcDefinition { Name, Package, Path }        │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -186,7 +186,7 @@ func main() {
 
 ### Core Types
 
-- **`GrpcTypeDefinition`**: Represents gRPC type definitions with package and name information
+- **`GrpcDefinition`**: Represents gRPC type definitions with package and name information
 - **`StructDefinition`**: Complete struct analysis with AST type, source code, and code snippets
 - **`ModuleInfo`**: Comprehensive Go module metadata including dependencies and toolchain info
 - **`ProjectReport`**: Comprehensive project analysis with aggregated results
@@ -196,8 +196,7 @@ func main() {
 - **`ListGrpcClients(root string)`**: Extract all gRPC client interfaces from project
 - **`ListGrpcServers(root string)`**: Detect gRPC server interfaces
 - **`ListGrpcServices(root string)`**: Detect available gRPC services
-- **`ListGrpcUnimplementedServers(root string)`**: Find unimplemented server structures
-- **`GetStructsMap(path string)`**: Parse and analyze Go structs in specific files
+- **`ParseStructs(path string)`**: Parse and analyze Go structs in specific files
 - **`GetModuleInfo(projectPath string)`**: Extract comprehensive module and dependency information
 
 ### Convenience Functions
@@ -234,28 +233,18 @@ if astkratos.IsDebugMode() {
 
 **Parse Go structs with AST information:**
 ```go
-structs := astkratos.GetStructsMap("internal/biz/account.go")
+structs := astkratos.ParseStructs("internal/biz/account.go")
 for name, def := range structs {
     fmt.Printf("Struct: %s\n", name)
-    fmt.Printf("Code: %s\n", def.StructCode)
+    fmt.Printf("Code: %s\n", def.Code)
 }
 ```
 
 **Access AST type and source code:**
 ```go
-structs := astkratos.GetStructsMap("account.go")
+structs := astkratos.ParseStructs("account.go")
 accountDef := structs["Account"]
 fmt.Printf("Fields count: %d\n", len(accountDef.Type.Fields.List))
-```
-
-### Unimplemented Stub Detection
-
-**Find proto-generated unimplemented stubs:**
-```go
-unimplemented := astkratos.ListGrpcUnimplementedServers("./api")
-for _, stub := range unimplemented {
-    fmt.Printf("Stub: %s in %s\n", stub.Name, stub.Package)
-}
 ```
 
 ### Pattern-based File Walking

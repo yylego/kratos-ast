@@ -3,8 +3,8 @@ package astkratos_test
 import (
 	"testing"
 
-	"github.com/yylego/kratos-ast/astkratos"
 	"github.com/stretchr/testify/require"
+	"github.com/yylego/kratos-ast/astkratos"
 	"github.com/yylego/neatjson/neatjsons"
 	"github.com/yylego/runpath"
 )
