@@ -1,12 +1,6 @@
-// Package utils: Advanced text processing utilities in code analysis workflows
-// Provides intelligent file reading and string manipulation capabilities in AST operations
-// Features line-based file processing with comprehensive whitespace trimming and substring extraction
-// Optimized in efficient text parsing and code structure analysis in Kratos projects
+// Package utils holds a few text helpers: read a file into trimmed lines, slice a string between bounds
 //
-// utils: 用于代码分析工作流程的高级文本处理工具
-// 为 AST 操作提供智能的文件读取和字符串操作功能
-// 具有基于行的文件处理，包含全面的空白字符修剪和子字符串提取
-// 针对 Kratos 项目中高效的文本解析和代码结构分析优化
+// utils 放一些小文本工具：把文件读成去空白的行、按边界截取字符串
 package utils
 
 import (
@@ -18,15 +12,9 @@ import (
 	"github.com/yylego/rese"
 )
 
-// ReadTrimmedLines performs intelligent line-based file reading with whitespace normalization
-// Reads complete file content and returns list of trimmed lines used in efficient text processing
-// Provides comprehensive EOF handling and ensures last line inclusion with exception management
-// Returns clean line list suitable in code analysis and pattern matching operations
+// ReadTrimmedLines reads the file at path and returns its lines, each trimmed of surrounding whitespace
 //
-// ReadTrimmedLines 执行智能的逐行文件读取，带有空白字符标准化
-// 读取完整文件内容并返回修剪后的行数组，用于高效的文本处理
-// 提供全面的 EOF 处理，确保最后一行包含和正确的错误管理
-// 返回适合代码分析和模式匹配操作的清洁行数组
+// ReadTrimmedLines 读取 path 的文件，返回它的每一行（去掉两侧空白）
 func ReadTrimmedLines(path string) ([]string, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -45,15 +33,9 @@ func ReadTrimmedLines(path string) ([]string, error) {
 	return lines, nil
 }
 
-// SubstringBetween performs intelligent substring extraction between specified bounds
-// Locates start and end points within input string and extracts content between them
-// Excludes bound points from result and handles edge cases with robust checking
-// Returns extracted content as blank string if no valid substring pattern found
+// SubstringBetween returns the text between sSub and eSub (bounds excluded); blank when a bound is absent
 //
-// SubstringBetween 执行指定分隔符之间的智能子字符串提取
-// 在输入字符串中定位开始和结束标记，并提取它们之间的内容
-// 从结果中排除分隔符标记，并通过强健的边界检查处理边缘情况
-// 返回提取的内容，如果没有找到有效的子字符串模式则返回空字符串
+// SubstringBetween 返回 sSub 与 eSub 之间的文本（不含边界）；任一边界缺失时返回空串
 func SubstringBetween(s string, sSub, eSub string) string {
 	if sIdx, eIdx := strings.Index(s, sSub), strings.LastIndex(s, eSub); sIdx >= 0 && eIdx >= 0 && eIdx >= sIdx+len(sSub) {
 		return s[sIdx+len(sSub) : eIdx]

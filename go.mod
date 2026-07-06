@@ -4,7 +4,7 @@ go 1.25.0
 
 require (
 	github.com/stretchr/testify v1.11.1
-	github.com/yylego/erero v0.0.0
+	github.com/yylego/erero v0.0.1
 	github.com/yylego/must v0.0.0
 	github.com/yylego/neatjson v0.0.0
 	github.com/yylego/osexec v0.0.0
@@ -13,7 +13,7 @@ require (
 	github.com/yylego/runpath v0.0.0
 	github.com/yylego/syntaxgo v0.0.0
 	github.com/yylego/tern v0.0.0
-	github.com/yylego/zaplog v0.0.0
+	github.com/yylego/zaplog v0.0.1
 )
 
 require (
@@ -26,8 +26,8 @@ require (
 	github.com/yylego/sure v0.0.0 // indirect
 	github.com/yylego/tint v0.0.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	go.uber.org/zap v1.27.1 // indirect
-	golang.org/x/exp v0.0.0-20260218203240-3dfff04db8fa // indirect
-	golang.org/x/tools v0.42.0 // indirect
+	go.uber.org/zap v1.28.0 // indirect
+	golang.org/x/exp v0.0.0-20260611194520-c48552f49976 // indirect
+	golang.org/x/tools v0.47.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

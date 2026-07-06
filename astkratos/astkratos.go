@@ -1,12 +1,6 @@
-// Package astkratos: Advanced Kratos project code structure analysis engine with Go AST
-// Provides comprehensive gRPC service detection, client/service interface extraction, and struct parsing
-// Features intelligent file walking, pattern matching, and module information analysis in Kratos projects
-// Supports automated code generation, project analysis, and development workflow optimization
+// Package astkratos reads a Kratos project via Go AST to find its gRPC clients, servers, services, and structs
 //
-// astkratos: 基于 Go AST 的高级 Kratos 项目代码结构分析引擎
-// 提供全面的 gRPC 服务发现、客户端/服务器接口提取和结构体解析功能
-// 具有智能文件遍历、模式匹配和 Kratos 项目模块信息分析特性
-// 支持自动化代码生成、项目分析和开发工作流程优化
+// astkratos 用 Go AST 读取 Kratos 项目，找出其 gRPC 客户端、服务端、服务和结构体
 package astkratos
 
 import (
@@ -35,121 +29,81 @@ type GrpcDefinition struct {
 	SrcPath string // Source file path where the type is defined // 类型定义所在的源文件路径
 }
 
+// grpcTypeMatch decides if a type declaration is a wanted gRPC definition; when so it gives back the name to record
+//
+// grpcTypeMatch 判断一个类型声明是不是想要的 gRPC 定义；若是则返回要记录的名称
+type grpcTypeMatch func(name string, typeSpec *ast.TypeSpec) (matchedName string, matched bool)
+
+// listGrpcDefinitions walks each _grpc.pb.go within root, parses it as AST, and collects the type declarations the match accepts
+// Reading the AST keeps the scan stable across gofmt / protoc format changes, unlike line-string matching
+//
+// listGrpcDefinitions 遍历 root 下每个 _grpc.pb.go，按 AST 解析，收集 match 认可的类型声明
+// 走 AST 让扫描不受 gofmt / protoc 格式变化影响，比逐行字符串匹配稳健
+func listGrpcDefinitions(root string, match grpcTypeMatch) (definitions []*GrpcDefinition) {
+	definitions = make([]*GrpcDefinition, 0)
+
+	must.Done(utils.WalkFiles(root, utils.NewSuffixPattern([]string{"_grpc.pb.go"}), func(path string) error {
+		if debugModeOpen {
+			zaplog.SUG.Debugln("examining generated protobuf source:", path)
+		}
+		// Parse the source into an AST, then keep declaration sequence via FindTypes
+		// 把源码解析成 AST，再用 FindTypes 保持声明顺序
+		fileSource := rese.V1(os.ReadFile(path))
+		astBundle := rese.P1(syntaxgo_ast.NewAstBundleV1(fileSource))
+		astFile, _ := astBundle.GetBundle()
+		pkgName := astFile.Name.Name
+		for _, typeSpec := range syntaxgo_search.FindTypes(astFile) {
+			if matchedName, ok := match(typeSpec.Name.Name, typeSpec); ok {
+				definitions = append(definitions, &GrpcDefinition{
+					Name:    matchedName,
+					Package: pkgName,
+					SrcPath: rese.V1(filepath.Abs(path)),
+				})
+			}
+		}
+		return nil
+	}))
+	return definitions
+}
+
 // ListGrpcClients lists gRPC client types in the specified root path
 //
 // ListGrpcClients 列出指定根目录下的 gRPC 客户端类型
 func ListGrpcClients(root string) (definitions []*GrpcDefinition) {
-	definitions = make([]*GrpcDefinition, 0)
-
-	must.Done(utils.WalkFiles(root, utils.NewSuffixPattern([]string{"_grpc.pb.go"}), func(path string, info os.FileInfo) error {
-		// Get the package name from the file path
-		// 从文件路径获取包名
-		pkgName := syntaxgo_ast.GetPackageNameFromPath(path)
-		// Read and trim lines from the file
-		// 读取并修剪文件中的行
-		lines := rese.V1(utils.ReadTrimmedLines(path))
-		for _, s := range lines {
-			// Check if the line defines a gRPC client interface
-			// 检查该行是否定义了 gRPC 客户端接口
-			if strings.HasPrefix(s, "type ") && strings.HasSuffix(s, "Client interface {") {
-				name := utils.SubstringBetween(s, "type ", " interface {")
-				// Append the gRPC client definition to the list
-				// 将 gRPC 客户端定义添加到列表中
-				definitions = append(definitions, &GrpcDefinition{
-					Name:    name,
-					Package: pkgName,
-					SrcPath: rese.V1(filepath.Abs(path)),
-				})
-			}
+	return listGrpcDefinitions(root, func(name string, typeSpec *ast.TypeSpec) (string, bool) {
+		if _, isInterface := typeSpec.Type.(*ast.InterfaceType); isInterface && strings.HasSuffix(name, "Client") {
+			return name, true
 		}
-		return nil
-	}))
-	return definitions
+		return "", false
+	})
 }
 
 // ListGrpcServers lists gRPC server types in the specified root path
+// Skips the UnsafeXxxServer guard interface, matching what the old code did
 //
 // ListGrpcServers 列出指定根目录下的 gRPC 服务器类型
+// 跳过 UnsafeXxxServer 守卫接口，与原行为一致
 func ListGrpcServers(root string) (definitions []*GrpcDefinition) {
-	definitions = make([]*GrpcDefinition, 0)
-
-	must.Done(utils.WalkFiles(root, utils.NewSuffixPattern([]string{"_grpc.pb.go"}), func(path string, info os.FileInfo) error {
-		// Get the package name from the file path
-		// 从文件路径获取包名
-		pkgName := syntaxgo_ast.GetPackageNameFromPath(path)
-		// Read and trim lines from the file
-		// 读取并修剪文件中的行
-		lines := rese.V1(utils.ReadTrimmedLines(path))
-		for _, s := range lines {
-			// Check if the line defines a gRPC server interface
-			// 检查该行是否定义了 gRPC 服务器接口
-			if strings.HasPrefix(s, "type ") && strings.HasSuffix(s, "Server interface {") && !strings.HasPrefix(s, "type Unsafe") {
-				name := utils.SubstringBetween(s, "type ", " interface {")
-				// Append the gRPC server definition to the list
-				// 将 gRPC 服务器定义添加到列表中
-				definitions = append(definitions, &GrpcDefinition{
-					Name:    name,
-					Package: pkgName,
-					SrcPath: rese.V1(filepath.Abs(path)),
-				})
-			}
+	return listGrpcDefinitions(root, func(name string, typeSpec *ast.TypeSpec) (string, bool) {
+		if _, isInterface := typeSpec.Type.(*ast.InterfaceType); isInterface && strings.HasSuffix(name, "Server") && !strings.HasPrefix(name, "Unsafe") {
+			return name, true
 		}
-		return nil
-	}))
-	return definitions
+		return "", false
+	})
 }
 
 // listUnimplementedServers lists unimplemented gRPC server types in the specified root path
+// The AST match ignores the struct{} vs struct { } spacing that the old line-string version had to split in two
 //
 // listUnimplementedServers 列出指定根目录下的未实现 gRPC 服务器类型
+// AST 匹配无视 struct{} 与 struct { } 的空格差异，旧的逐行字符串版为此专门分了两种情况
 func listUnimplementedServers(root string) (definitions []*GrpcDefinition) {
-	if debugModeOpen {
-		zaplog.SUG.Debugln("discovering unimplemented gRPC servers in project:", root)
-	}
-
-	definitions = make([]*GrpcDefinition, 0)
-
-	must.Done(utils.WalkFiles(root, utils.NewSuffixPattern([]string{"_grpc.pb.go"}), func(path string, info os.FileInfo) error {
-		if debugModeOpen {
-			zaplog.SUG.Debugln("examining generated protobuf source:", path)
+	return listGrpcDefinitions(root, func(name string, typeSpec *ast.TypeSpec) (string, bool) {
+		if _, isStruct := typeSpec.Type.(*ast.StructType); isStruct && strings.HasPrefix(name, "Unimplemented") && strings.HasSuffix(name, "Server") {
+			return name, true
 		}
-		// Get the package name from the file path
-		// 从文件路径获取包名
-		pkgName := syntaxgo_ast.GetPackageNameFromPath(path)
-		// Read and trim lines from the file
-		// 读取并修剪文件中的行
-		lines := rese.V1(utils.ReadTrimmedLines(path))
-		for _, s := range lines {
-			// Check if the line defines an unimplemented gRPC server
-			// 检查该行是否定义了未实现的 gRPC 服务器
-			if strings.HasPrefix(s, "type Unimplemented") {
-				var name string
-				switch {
-				case strings.HasSuffix(s, "Server struct {"): // Old version // 旧版本格式
-					name = utils.SubstringBetween(s, "type ", " struct {")
-					must.OK(name)
-				case strings.HasSuffix(s, "Server struct{}"): // New version // 新版本格式
-					name = utils.SubstringBetween(s, "type ", " struct{}")
-					must.OK(name)
-				}
-				if name != "" { // Match old version or new version // 匹配旧版本或新版本格式
-					// Append the unimplemented gRPC server definition to the list
-					// 将未实现的 gRPC 服务器定义添加到列表中
-					definitions = append(definitions, &GrpcDefinition{
-						Name:    name,
-						Package: pkgName,
-						SrcPath: rese.V1(filepath.Abs(path)),
-					})
-				}
-			}
-		}
-		return nil
-	}))
-
-	if debugModeOpen {
-		zaplog.SUG.Debugln("discovered unimplemented server definitions:", neatjsons.S(definitions))
-	}
-	return definitions
+		return "", false
+	})
 }
 
 // ListGrpcServices lists gRPC services in the specified root path
@@ -265,25 +219,19 @@ func CountGrpcServices(root string) int {
 	return len(ListGrpcServices(root))
 }
 
-// ProjectReport provides comprehensive Kratos project analysis results
-// Aggregates analysis data including gRPC services, module info, and file counts
+// ProjectReport gathers a project's module info plus its gRPC clients, servers, and services
 //
-// ProjectReport 提供全面的 Kratos 项目分析结果
-// 聚合分析数据，包括 gRPC 服务、模块信息和文件统计
+// ProjectReport 汇总一个项目的模块信息以及它的 gRPC 客户端、服务端、服务
 type ProjectReport struct {
-	ModuleInfo *ModuleInfo       `json:"moduleInfo"` // Module and dependency information // 模块和依赖信息
+	ModuleInfo *ModuleInfo       `json:"moduleInfo"` // The project's module info // 项目的模块信息
 	Clients    []*GrpcDefinition `json:"clients"`    // List of gRPC clients // gRPC 客户端列表
 	Servers    []*GrpcDefinition `json:"servers"`    // List of gRPC servers // gRPC 服务器列表
 	Services   []*GrpcDefinition `json:"services"`   // List of gRPC services // gRPC 服务列表
 }
 
-// AnalyzeProject performs comprehensive Kratos project analysis
-// Scans gRPC definitions and extracts complete module information in one operation
-// Returns aggregated project analysis with discovered components and metadata
+// AnalyzeProject reads the module info plus the gRPC clients / servers / services in the project's api path
 //
-// AnalyzeProject 执行 Kratos 项目的全面分析
-// 扫描 gRPC 定义并在一次操作中提取完整的模块信息
-// 返回包含发现组件和元数据的聚合项目分析
+// AnalyzeProject 读取模块信息，以及项目 api 目录下的 gRPC 客户端 / 服务端 / 服务
 func AnalyzeProject(projectRoot string) *ProjectReport {
 	// Get module information first
 	// 首先获取模块信息
@@ -293,8 +241,8 @@ func AnalyzeProject(projectRoot string) *ProjectReport {
 	// 分析 API 目录中的 gRPC 组件
 	apiPath := osmustexist.ROOT(filepath.Join(projectRoot, "api"))
 
-	// Build comprehensive report
-	// 构建全面报告
+	// Build the report
+	// 构建报告
 	return &ProjectReport{
 		ModuleInfo: moduleInfo,
 		Clients:    ListGrpcClients(apiPath),

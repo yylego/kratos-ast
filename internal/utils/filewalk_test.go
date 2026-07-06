@@ -1,7 +1,6 @@
 package utils_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -13,7 +12,7 @@ import (
 //
 // TestWalkFiles 测试带后缀模式匹配的路径遍历
 func TestWalkFiles(t *testing.T) {
-	require.NoError(t, utils.WalkFiles(runpath.PARENT.Path(), utils.NewSuffixPattern([]string{".go"}), func(path string, info os.FileInfo) error {
+	require.NoError(t, utils.WalkFiles(runpath.PARENT.Path(), utils.NewSuffixPattern([]string{".go"}), func(path string) error {
 		t.Log(path)
 		return nil
 	}))

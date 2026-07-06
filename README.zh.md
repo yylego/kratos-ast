@@ -12,9 +12,11 @@
 ---
 
 <!-- TEMPLATE (ZH) BEGIN: LANGUAGE NAVIGATION -->
+
 ## 英文文档
 
 [ENGLISH README](README.md)
+
 <!-- TEMPLATE (ZH) END: LANGUAGE NAVIGATION -->
 
 ## 核心特性
@@ -216,6 +218,7 @@ func main() {
 ### 调试模式
 
 **启用调试输出查看详细分析过程：**
+
 ```go
 astkratos.SetDebugMode(true)
 report := astkratos.AnalyzeProject(".")
@@ -223,6 +226,7 @@ astkratos.SetDebugMode(false)
 ```
 
 **检查当前调试状态：**
+
 ```go
 if astkratos.IsDebugMode() {
     fmt.Println("调试模式已启用")
@@ -232,6 +236,7 @@ if astkratos.IsDebugMode() {
 ### 结构体分析
 
 **解析 Go 结构体并获取 AST 信息：**
+
 ```go
 structs := astkratos.ParseStructs("internal/biz/account.go")
 for name, def := range structs {
@@ -241,6 +246,7 @@ for name, def := range structs {
 ```
 
 **访问 AST 类型和源码：**
+
 ```go
 structs := astkratos.ParseStructs("account.go")
 accountDef := structs["Account"]
@@ -250,6 +256,7 @@ fmt.Printf("字段数量: %d\n", len(accountDef.Type.Fields.List))
 ### 模式匹配文件扫描
 
 **按后缀模式扫描文件：**
+
 ```go
 pattern := utils.NewSuffixPattern([]string{"_grpc.pb.go"})
 utils.WalkFiles("./api", pattern, func(path string, info os.FileInfo) error {

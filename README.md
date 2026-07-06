@@ -12,9 +12,11 @@ Advanced Kratos project code structure analysis engine with Go AST capabilities.
 ---
 
 <!-- TEMPLATE (EN) BEGIN: LANGUAGE NAVIGATION -->
+
 ## CHINESE README
 
 [中文说明](README.zh.md)
+
 <!-- TEMPLATE (EN) END: LANGUAGE NAVIGATION -->
 
 ## Core Features
@@ -216,6 +218,7 @@ func main() {
 ### Debug Mode
 
 **Enable debug output to see detailed analysis process:**
+
 ```go
 astkratos.SetDebugMode(true)
 report := astkratos.AnalyzeProject(".")
@@ -223,6 +226,7 @@ astkratos.SetDebugMode(false)
 ```
 
 **Check current debug status:**
+
 ```go
 if astkratos.IsDebugMode() {
     fmt.Println("Debug mode is enabled")
@@ -232,6 +236,7 @@ if astkratos.IsDebugMode() {
 ### Struct Analysis
 
 **Parse Go structs with AST information:**
+
 ```go
 structs := astkratos.ParseStructs("internal/biz/account.go")
 for name, def := range structs {
@@ -241,6 +246,7 @@ for name, def := range structs {
 ```
 
 **Access AST type and source code:**
+
 ```go
 structs := astkratos.ParseStructs("account.go")
 accountDef := structs["Account"]
@@ -250,6 +256,7 @@ fmt.Printf("Fields count: %d\n", len(accountDef.Type.Fields.List))
 ### Pattern-based File Walking
 
 **Walk files with suffix pattern matching:**
+
 ```go
 pattern := utils.NewSuffixPattern([]string{"_grpc.pb.go"})
 utils.WalkFiles("./api", pattern, func(path string, info os.FileInfo) error {
